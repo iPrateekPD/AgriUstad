@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#2D6A4F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="AgriCopilot - AI-powered crop disease detection for precision agriculture" />
+  <title>AgriCopilot — Field Scanner</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icons/icon-192.png" type="image/png" />
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link href="[https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap](https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap)" rel="stylesheet" />
+  <style>
+    /* ── DESIGN SYSTEM: High-Contrast Field-Ready UI ── */
+    :root {
+      --c-bg:        #FFFFFF;
+      --c-surface:   #F5F5F0;
+      --c-border:    #D0D0C8;
+      --c-text:      #0A0A0A;
+      --c-text-2:    #3A3A3A;
+      --c-green:     #1A7A42;        /* Safety green */
+      --c-green-lt:  #E8F5EE;
+      --c-green-mid: #3DAA67;
+      --c-amber:     #C07000;
+      --c-amber-lt:  #FFF3D0;
+      --c-red:       #B00020;
+      --c-red-lt:    #FDECEA;
+      --c-accent:    #1A7A42;
+      --c-mono:      #1B1B2F;
+      --radius:      10px;
+      --shadow:      0 2px 12px rgba(0,0,0,0.10);
+      --shadow-lg:   0 8px 32px rgba(0,0,0,0.14);
+      --font-ui:     'Space Grotesk', sans-serif;
+      --font-mono:   'IBM Plex Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--c-bg);
+      color: var(--c-text);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── TOP NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 3px solid var(--c-green);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      box-shadow: var(--shadow);
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--c-green);
+      text-decoration: none;
+    }
+    .nav-brand .leaf { font-size: 1.6rem; }
+    .nav-links { display: flex; gap: 8px; align-items: center; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: var(--radius);
+      font-family: var(--font-ui); font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: all 0.15s;
+      border: 2px solid var(--c-green);
+    }
+    .nav-btn-ghost { background: transparent; color: var(--c-green); }
+    .nav-btn-ghost:hover { background: var(--c-green-lt); }
+
+    /* ── HERO STRIP ── */
+    .hero-strip {
+      background: linear-gradient(135deg, #1A7A42 0%, #2D9E5A 50%, #1A7A42 100%);
+      color: #fff;
+      text-align: center;
+      padding: 28px 20px 24px;
+    }
+    .hero-strip h1 { font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 700; }
+    .hero-strip p { font-size: 1rem; opacity: 0.9; margin-top: 6px; max-width: 600px; margin-inline: auto; }
+    .demo-badge {
+      display: inline-block; background: #FFB800; color: #000; font-size: 0.78rem;
+      font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-top: 8px; letter-spacing: 0.06em;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }
+
+    /* ── CARD ── */
+    .card {
+      background: #fff; border: 2px solid var(--c-border); border-radius: var(--radius);
+      padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 700;
+      color: var(--c-text); margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid var(--c-border);
+    }
+    .card-header .icon { font-size: 1.4rem; }
+
+    /* ── MODE TOGGLE & VOICE BUTTON ── */
+    .scan-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .mode-toggle {
+      display: flex; background: var(--c-surface); border-radius: 8px; border: 2px solid var(--c-border); overflow: hidden; flex: 1;
+    }
+    .mode-btn {
+      flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer; font-weight: 600; font-family: var(--font-ui); color: var(--c-text-2); transition: 0.2s;
+    }
+    .mode-btn.active { background: var(--c-green); color: #fff; }
+    .btn-voice {
+      padding: 12px 20px; background: var(--c-mono); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: var(--font-ui); display: flex; align-items: center; gap: 8px;
+    }
+    .btn-voice.listening { background: #B00020; animation: pulse 1.5s infinite; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 3px dashed var(--c-green); border-radius: var(--radius); padding: 40px 20px;
+      text-align: center; cursor: pointer; transition: all 0.2s; background: var(--c-green-lt); position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over { background: #D4EDDA; border-color: #155C34; transform: translateY(-2px); }
+    .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .upload-icon { font-size: 3rem; margin-bottom: 12px; }
+    .upload-text { font-size: 1rem; font-weight: 600; color: var(--c-green); }
+    .upload-sub { font-size: 0.85rem; color: var(--c-text-2); margin-top: 4px; }
+    .preview-img { width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; margin-top: 16px; border: 2px solid var(--c-border); display: none; }
+
+    /* ── GPS FIELDS ── */
+    .gps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-text-2); }
+    .field-input { padding: 11px 14px; border: 2px solid var(--c-border); border-radius: 8px; font-family: var(--font-mono); font-size: 0.95rem; color: var(--c-text); background: #fff; transition: border-color 0.15s; }
+    .field-input:focus { outline: none; border-color: var(--c-green); }
+    .gps-auto-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--c-mono); color: #fff; border: none; border-radius: 8px; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .gps-auto-btn:hover { background: #000; }
+    .gps-status { font-size: 0.82rem; color: var(--c-text-2); margin-top: 4px; }
+    .gps-status.ok { color: var(--c-green); font-weight: 600; }
+
+    /* ── ANALYZE BUTTON ── */
+    .btn-analyze { width: 100%; padding: 18px; background: var(--c-green); color: #fff; border: none; border-radius: var(--radius); font-family: var(--font-ui); font-size: 1.1rem; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 16px rgba(26,122,66,0.3); }
+    .btn-analyze:hover:not(:disabled) { background: #155C34; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,122,66,0.4); }
+    .btn-analyze:disabled { background: #999; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ── LOADING ── */
+    .loading-bar { height: 6px; background: var(--c-green); border-radius: 3px; animation: progress 2.5s ease-in-out infinite; display: none; }
+    @keyframes progress { 0% { width: 0%; } 50% { width: 70%; } 100% { width: 95%; } }
+    .loading-text { text-align: center; font-size: 0.9rem; color: var(--c-text-2); margin-top: 10px; display: none; }
+
+    /* ── RESULTS ── */
+    #results { display: none; }
+    .result-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .disease-title { font-size: 1.5rem; font-weight: 700; color: var(--c-text); line-height: 1.3; }
+    .severity-badge { min-width: 72px; height: 72px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 700; flex-shrink: 0; }
+    .severity-badge .score { font-size: 1.6rem; line-height: 1; font-family: var(--font-mono); }
+    .severity-badge .label { font-size: 0.65rem; letter-spacing: 0.1em; margin-top: 2px; }
+
+    .sev-0  { background: #2E7D32; }
+    .sev-1  { background: #2196F3; }
+    .sev-2  { background: #F57C00; }
+    .sev-3  { background: #D84315; }
+    .sev-4  { background: #B00020; }
+
+    .symptoms-list { list-style: none; }
+    .symptoms-list li { padding: 10px 14px; border-left: 4px solid var(--c-green); background: var(--c-green-lt); border-radius: 0 8px 8px 0; margin-bottom: 8px; font-size: 0.95rem; }
+
+    .spray-banner { border-radius: var(--radius); padding: 18px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px; }
+    .spray-icon { font-size: 2.5rem; flex-shrink: 0; }
+    .spray-title { font-size: 1.1rem; font-weight: 700; }
+    .spray-reason { font-size: 0.9rem; margin-top: 3px; }
+    .spray-green  { background: var(--c-green-lt); border: 2.5px solid var(--c-green); }
+    .spray-yellow { background: var(--c-amber-lt); border: 2.5px solid #C07000; }
+    .spray-red    { background: var(--c-red-lt);   border: 2.5px solid #B00020; }
+    .spray-unknown{ background: #F0F0F0;           border: 2.5px solid #999; }
+
+    .weather-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+    .weather-chip { background: var(--c-surface); border: 1.5px solid var(--c-border); border-radius: 8px; padding: 10px 8px; text-align: center; }
+    .weather-chip .wc-val { font-size: 1.2rem; font-weight: 700; font-family: var(--font-mono); }
+    .weather-chip .wc-lbl { font-size: 0.72rem; color: var(--c-text-2); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+    .plan-box { background: var(--c-mono); color: #E8F5EE; border-radius: var(--radius); padding: 20px; font-size: 0.92rem; line-height: 1.7; font-family: var(--font-ui); position: relative; }
+    .plan-box .plan-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.14em; color: #52B788; font-weight: 600; margin-bottom: 10px; display: block; }
+    .tts-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--c-green); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-family: var(--font-ui); font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-top: 14px; transition: all 0.15s; }
+    .tts-btn:hover { background: #155C34; }
+    .tts-btn.speaking { background: #B00020; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+    .action-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-action { flex: 1; min-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 8px; font-family: var(--font-ui); font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.15s; border: 2px solid; }
+    .btn-pdf { background: #fff; color: #B00020; border-color: #B00020; }
+    .btn-new { background: var(--c-green); color: #fff; border-color: var(--c-green); }
+    .btn-history { background: #fff; color: var(--c-text); border-color: var(--c-border); }
+
+    .error-banner { background: var(--c-red-lt); border: 2px solid #B00020; border-radius: var(--radius); padding: 16px 20px; color: var(--c-red); font-weight: 600; display: none; margin-bottom: 16px; }
+    .offline-badge { position: fixed; bottom: 20px; right: 20px; background: #1B1B2F; color: #fff; font-size: 0.8rem; font-weight: 600; padding: 8px 14px; border-radius: 20px; display: none; z-index: 999; }
+
+    /* ── CHATBOT WIDGET ── */
+    .chatbot-widget { position: fixed; bottom: 20px; right: 20px; width: 320px; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 2px solid var(--c-green); z-index: 1000; display: none; flex-direction: column; overflow: hidden; }
+    .chat-header { background: var(--c-green); color: #fff; padding: 12px 16px; font-weight: 700; display: flex; justify-content: space-between; cursor: pointer; }
+    .chat-body { height: 250px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--c-surface); }
+    .chat-msg { padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; max-width: 85%; }
+    .chat-msg.user { background: var(--c-green-lt); color: var(--c-green); align-self: flex-end; }
+    .chat-msg.bot { background: #fff; border: 1px solid var(--c-border); align-self: flex-start; }
+    .chat-input-area { display: flex; padding: 10px; border-top: 1px solid var(--c-border); }
+    .chat-input { flex: 1; padding: 8px; border: 1px solid var(--c-border); border-radius: 6px; font-family: var(--font-ui); outline: none; }
+    .chat-send { background: var(--c-green); color: #fff; border: none; padding: 8px 12px; margin-left: 8px; border-radius: 6px; cursor: pointer; }
+    .chat-fab { position: fixed; bottom: 20px; right: 20px; background: var(--c-green); color: #fff; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; box-shadow: var(--shadow-lg); z-index: 999; border: none; }
+
+    @media (max-width: 600px) {
+      .gps-grid { grid-template-columns: 1fr; }
+      .weather-grid { grid-template-columns: repeat(2, 1fr); }
+      .result-header { flex-direction: column; }
+      .severity-badge { align-self: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="/">
+    <span class="leaf">🌿</span>
+    <span>AgriCopilot</span>
+  </a>
+  <div class="nav-links">
+    <a href="/history" class="nav-btn nav-btn-ghost">🗺️ Field Map</a>
+  </div>
+</nav>
+
+<div class="hero-strip">
+  <h1>🔬 AI-Powered Crop Disease Scanner</h1>
+  <p>Upload a field photo, get instant AI diagnosis, weather-aware spray advisory, and a full execution plan.</p>
+  {% if not gemini_available %}
+  <span class="demo-badge">⚡ DEMO MODE — Add GEMINI_API_KEY to .env for live analysis</span>
+  {% endif %}
+</div>
+
+<main>
+  <div class="error-banner" id="errorBanner">
+    <span id="errorMsg">An error occurred.</span>
+  </div>
+
+  <div class="card" id="formCard">
+    <div class="card-header">
+      <span class="icon">📸</span>
+      <span>Scan Your Crop</span>
+    </div>
+
+    <div class="scan-controls">
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="modeField" onclick="setMode('field')">🌿 Field Scan</button>
+        <button class="mode-btn" id="modeCrate" onclick="setMode('crate')">🍎 Crate Check</button>
+      </div>
+      <button class="btn-voice" id="voiceBtn" onclick="startVoiceScan()">
+        🎤 Voice Command
+      </button>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="imageInput" accept="image/*" capture="environment" />
+      <div class="upload-icon">📷</div>
+      <div class="upload-text">Tap to take a photo or upload from gallery</div>
+      <div class="upload-sub">JPG, PNG, WebP supported · Max 16 MB</div>
+      <img id="previewImg" class="preview-img" alt="Crop preview" />
+    </div>
+
+    <div style="margin-top:20px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <div class="card-header" style="margin:0; border:none; padding:0;">
+          <span class="icon">📍</span>
+          <span>GPS Coordinates</span>
+        </div>
+        <button class="gps-auto-btn" onclick="autoDetectGPS()">
+          🛰️ Auto-Detect GPS
+        </button>
+      </div>
+      <div id="gpsStatus" class="gps-status">Enter manually or use Auto-Detect</div>
+      <div class="gps-grid" style="margin-top:10px;">
+        <div class="field-group">
+          <label for="latInput">Latitude</label>
+          <input class="field-input" type="number" id="latInput" step="0.000001" min="-90" max="90" placeholder="e.g. 18.5204" />
+        </div>
+        <div class="field-group">
+          <label for="lonInput">Longitude</label>
+          <input class="field-input" type="number" id="lonInput" step="0.000001" min="-180" max="180" placeholder="e.g. 73.8567" />
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <div class="loading-bar" id="loadingBar"></div>
+      <div class="loading-text" id="loadingText">🔬 Analyzing with AI... This may take a few seconds.</div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeImage()">
+        <span>🌾</span>
+        <span>Analyze Crop Disease</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">🔬</span>
+        <span>AI Disease Diagnosis</span>
+      </div>
+      <div class="result-header">
+        <div>
+          <div class="disease-title" id="diseaseName">—</div>
+          <div style="color:var(--c-text-2); font-size:0.85rem; margin-top:4px;">
+            Confidence: <strong id="confidenceLevel">—</strong> &nbsp;|&nbsp;
+            Affected: <strong id="affectedPart">—</strong>
+          </div>
+        </div>
+        <div class="severity-badge" id="severityBadge">
+          <span class="score" id="severityScore">—</span>
+          <span class="label" id="severityLabel">—</span>
+        </div>
+      </div>
+      <h3 style="font-size:0.9rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--c-text-2); margin-bottom:10px;">Symptoms Detected</h3>
+      <ul class="symptoms-list" id="symptomsList"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">🌤️</span>
+        <span>24-Hour Weather Advisory</span>
+      </div>
+      <div class="spray-banner" id="sprayBanner">
+        <div class="spray-icon" id="sprayIcon">🌿</div>
+        <div>
+          <div class="spray-title" id="sprayTitle">—</div>
+          <div class="spray-reason" id="sprayReason">—</div>
+        </div>
+      </div>
+      <div class="weather-grid" id="weatherGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">📋</span>
+        <span>AI Execution Plan</span>
+      </div>
+      <div class="plan-box">
+        <span class="plan-label">⟩⟩ FIELD EXECUTION PLAN — HANDS-FREE AUDIO AVAILABLE</span>
+        <div id="executionPlan">—</div>
+      </div>
+      <button class="tts-btn" id="ttsBtn" onclick="toggleTTS()">
+        🔊 Read Plan Aloud
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">💊</span>
+        <span>Treatment Protocol</span>
+      </div>
+      <div id="treatmentAdvice" style="font-size:0.95rem; line-height:1.7; color:var(--c-text-2);"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">⚡</span>
+        <span>Actions</span>
+      </div>
+      <div class="action-row">
+        <a href="#" class="btn-action btn-pdf" id="pdfBtn" target="_blank">📄 Farm Health Passport</a>
+        <a href="/history" class="btn-action btn-history">🗺️ View Field Map</a>
+        <button class="btn-action btn-new" onclick="resetForm()">➕ New Scan</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="offline-badge" id="offlineBadge">📵 Offline Mode</div>
+
+<button class="chat-fab" id="chatFab" onclick="toggleChat()">💬</button>
+<div class="chatbot-widget" id="chatbotWidget">
+  <div class="chat-header" onclick="toggleChat()">
+    <span>🧑‍🌾 Agronomist AI</span>
+    <span>▼</span>
+  </div>
+  <div class="chat-body" id="chatBody">
+    <div class="chat-msg bot">Hello! I'm your AI agronomist. How can I help with your crops today?</div>
+  </div>
+  <div class="chat-input-area">
+    <input type="text" id="chatInput" class="chat-input" placeholder="Ask a question..." onkeypress="handleChatKey(event)">
+    <button class="chat-send" onclick="sendChatMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+  let currentScanId = null;
+  let speechSynth = window.speechSynthesis;
+  let isSpeaking = false;
+  let currentUtterance = null;
+  let currentMode = 'field';
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('modeField').classList.toggle('active', mode === 'field');
+    document.getElementById('modeCrate').classList.toggle('active', mode === 'crate');
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => {
+      const btn = document.getElementById('voiceBtn');
+      btn.classList.add('listening');
+      btn.innerHTML = '🛑 Listening...';
+    };
+
+    recognition.onresult = (event) => {
+      const command = event.results[0][0].transcript.toLowerCase();
+      console.log("Voice command heard: ", command);
+      if (command.includes('scan') || command.includes('check') || command.includes('analyze')) {
+        analyzeImage();
+      } else {
+        alert("Command not recognized. Say 'Scan crop' or 'Analyze'.");
+      }
+    };
+
+    recognition.onend = () => {
+      const btn = document.getElementById('voiceBtn');
+      btn.classList.remove('listening');
+      btn.innerHTML = '🎤 Voice Command';
+    };
+
+    window.startVoiceScan = () => recognition.start();
+  } else {
+    document.getElementById('voiceBtn').style.display = 'none';
+  }
+
+  document.getElementById('imageInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = document.getElementById('previewImg');
+      img.src = ev.target.result;
+      img.style.display = 'block';
+      document.querySelector('.upload-icon').style.display = 'none';
+      document.querySelector('.upload-text').textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      const input = document.getElementById('imageInput');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change'));
+    }
+  });
+
+  function autoDetectGPS() {
+    const status = document.getElementById('gpsStatus');
+    if (!navigator.geolocation) {
+      status.textContent = '❌ Geolocation not supported by this browser.';
+      return;
+    }
+    status.textContent = '🛰️ Detecting GPS position...';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lon = pos.coords.longitude.toFixed(6);
+        document.getElementById('latInput').value = lat;
+        document.getElementById('lonInput').value = lon;
+        status.textContent = `✅ GPS captured: ${lat}, ${lon}`;
+        status.className = 'gps-status ok';
+      },
+      (err) => {
+        const msgs = { 1: 'GPS permission denied.', 2: 'GPS signal unavailable.', 3: 'GPS timeout.' };
+        status.textContent = `❌ ${msgs[err.code] || 'GPS error.'}`;
+        status.className = 'gps-status';
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
+  async function analyzeImage() {
+    const imageInput = document.getElementById('imageInput');
+    const lat = document.getElementById('latInput').value;
+    const lon = document.getElementById('lonInput').value;
+
+    if (!imageInput.files || imageInput.files.length === 0) {
+      showError('Please select or capture a crop image first.');
+      return;
+    }
+
+    hideError();
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append('image', imageInput.files[0]);
+    formData.append('mode', currentMode);
+    if (lat) formData.append('lat', lat);
+    if (lon) formData.append('lon', lon);
+
+    try {
+      const response = await fetch('/analyze', { method: 'POST', body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Server error: ${response.status}`);
+      renderResults(data);
+    } catch (err) {
+      showError(`Analysis failed: ${err.message}`);
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResults(data) {
+    currentScanId = data.scan_id;
+    const d = data.diagnosis;
+    const w = data.weather;
+
+    document.getElementById('diseaseName').textContent = d.disease_name;
+    document.getElementById('confidenceLevel').textContent = d.confidence_level || 'Unknown';
+    document.getElementById('affectedPart').textContent = d.affected_crop_part || 'Unknown';
+
+    const score = d.severity_score;
+    let cls, label;
+    if (score <= 20) { cls = 'sev-0'; label = 'NEGLIGIBLE'; }
+    else if (score <= 40) { cls = 'sev-1'; label = 'MILD'; }
+    else if (score <= 60) { cls = 'sev-2'; label = 'MODERATE'; }
+    else if (score <= 80) { cls = 'sev-3'; label = 'SEVERE'; }
+    else { cls = 'sev-4'; label = 'CRITICAL'; }
+    
+    const badge = document.getElementById('severityBadge');
+    badge.className = `severity-badge ${cls}`;
+    document.getElementById('severityScore').textContent = score;
+    document.getElementById('severityLabel').textContent = label;
+
+    const ul = document.getElementById('symptomsList');
+    ul.innerHTML = '';
+    (d.symptoms || []).forEach(s => {
+      const li = document.createElement('li'); li.textContent = s; ul.appendChild(li);
+    });
+
+    const statusMap = {
+      GREEN:   { cls: 'spray-green',   icon: '✅', title: '✅ SAFE TO SPRAY' },
+      YELLOW:  { cls: 'spray-yellow',  icon: '⚠️', title: '⚠️ SPRAY WITH CAUTION' },
+      RED:     { cls: 'spray-red',     icon: '⛔', title: '⛔ DO NOT SPRAY' },
+      Unknown: { cls: 'spray-unknown', icon: '❓', title: '❓ STATUS UNKNOWN' },
+    };
+    const sm = statusMap[w.spray_status] || statusMap['Unknown'];
+    const banner = document.getElementById('sprayBanner');
+    banner.className = `spray-banner ${sm.cls}`;
+    document.getElementById('sprayIcon').textContent = sm.icon;
+    document.getElementById('sprayTitle').textContent = sm.title;
+    document.getElementById('sprayReason').textContent = w.status_reason || '';
+
+    const weatherGrid = document.getElementById('weatherGrid');
+    weatherGrid.innerHTML = '';
+    const chips = [
+      { val: w.temperature_c != null ? `${w.temperature_c}°C` : 'N/A', lbl: 'Temperature' },
+      { val: w.humidity_pct != null ? `${w.humidity_pct}%` : 'N/A', lbl: 'Humidity' },
+      { val: w.max_rain_prob_pct != null ? `${w.max_rain_prob_pct}%` : 'N/A', lbl: 'Rain Prob.' },
+      { val: w.max_wind_kmh != null ? `${w.max_wind_kmh} km/h` : 'N/A', lbl: 'Wind Speed' },
+    ];
+    chips.forEach(chip => {
+      weatherGrid.innerHTML += `<div class="weather-chip"><div class="wc-val">${chip.val}</div><div class="wc-lbl">${chip.lbl}</div></div>`;
+    });
+
+    document.getElementById('executionPlan').textContent = data.execution_plan;
+    document.getElementById('treatmentAdvice').textContent = d.treatment_advice;
+    document.getElementById('pdfBtn').href = `/report/${currentScanId}`;
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('formCard').style.display = 'none';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => speakPlan(data.execution_plan), 800);
+  }
+
+  function speakPlan(text) {
+    if (!speechSynth || !text) return;
+    stopSpeaking();
+    currentUtterance = new SpeechSynthesisUtterance(text);
+    currentUtterance.rate = 0.88;
+    currentUtterance.lang = 'en-US';
+    currentUtterance.onstart = () => { isSpeaking = true; const btn = document.getElementById('ttsBtn'); btn.textContent = '🔇 Stop Reading'; btn.classList.add('speaking'); };
+    currentUtterance.onend = () => { isSpeaking = false; const btn = document.getElementById('ttsBtn'); btn.textContent = '🔊 Read Plan Aloud'; btn.classList.remove('speaking'); };
+    currentUtterance.onerror = () => { isSpeaking = false; const btn = document.getElementById('ttsBtn'); btn.textContent = '🔊 Read Plan Aloud'; btn.classList.remove('speaking'); };
+    speechSynth.speak(currentUtterance);
+  }
+
+  function stopSpeaking() {
+    if (speechSynth) speechSynth.cancel();
+    isSpeaking = false;
+    const btn = document.getElementById('ttsBtn');
+    if (btn) { btn.textContent = '🔊 Read Plan Aloud'; btn.classList.remove('speaking'); }
+  }
+
+  function toggleTTS() {
+    if (isSpeaking) { stopSpeaking(); } else { speakPlan(document.getElementById('executionPlan').textContent); }
+  }
+
+  function resetForm() {
+    stopSpeaking();
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('formCard').style.display = 'block';
+    document.getElementById('imageInput').value = '';
+    document.getElementById('previewImg').style.display = 'none';
+    document.querySelector('.upload-icon').style.display = '';
+    document.querySelector('.upload-text').textContent = 'Tap to take a photo or upload from gallery';
+    document.getElementById('latInput').value = '';
+    document.getElementById('lonInput').value = '';
+    document.getElementById('gpsStatus').textContent = 'Enter manually or use Auto-Detect';
+    document.getElementById('gpsStatus').className = 'gps-status';
+    hideError();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('analyzeBtn');
+    const bar = document.getElementById('loadingBar');
+    const txt = document.getElementById('loadingText');
+    btn.disabled = on;
+    btn.innerHTML = on ? '<span>⏳</span><span>Analyzing...</span>' : '<span>🌾</span><span>Analyze Crop Disease</span>';
+    bar.style.display = on ? 'block' : 'none';
+    txt.style.display = on ? 'block' : 'none';
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMsg').textContent = msg;
+    document.getElementById('errorBanner').style.display = 'block';
+  }
+  function hideError() { document.getElementById('errorBanner').style.display = 'none'; }
+
+  function updateOnlineStatus() { document.getElementById('offlineBadge').style.display = navigator.onLine ? 'none' : 'block'; }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(err => console.warn('SW failed:', err));
+  }
+
+  function toggleChat() {
+    const widget = document.getElementById('chatbotWidget');
+    const fab = document.getElementById('chatFab');
+    if (widget.style.display === 'flex') {
+      widget.style.display = 'none';
+      fab.style.display = 'flex';
+    } else {
+      widget.style.display = 'flex';
+      fab.style.display = 'none';
+    }
+  }
+
+  function handleChatKey(e) { if (e.key === 'Enter') sendChatMessage(); }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  async function sendChatMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const chatBody = document.getElementById('chatBody');
+    chatBody.innerHTML += `<div class="chat-msg user">${escapeHtml(text)}</div>`;
+    input.value = '';
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    const typingId = 'typing-' + Date.now();
+    chatBody.innerHTML += `<div id="${typingId}" class="chat-msg bot">Typing...</div>`;
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      document.getElementById(typingId).remove();
+      chatBody.innerHTML += `<div class="chat-msg bot">${escapeHtml(data.reply)}</div>`;
+    } catch (err) {
+      document.getElementById(typingId).remove();
+      chatBody.innerHTML += `<div class="chat-msg bot" style="color:red;">Error connecting to AI.</div>`;
+    }
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+</script>
+</body>
+</html>
